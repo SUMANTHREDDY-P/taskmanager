@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Control // Manifest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel-dark:#17181a;
+    --panel:#212327;
+    --panel-raised:#2a2d32;
+    --groove:#0f1011;
+    --amber:#ff8a3d;
+    --amber-dim:#7a4626;
+    --teal:#4fd1c5;
+    --card:#f2ede3;
+    --card-edge:#d8d0bf;
+    --ink:#2b2620;
+    --bone:#e8e6e1;
+    --bone-dim:#8b8d90;
+    --red:#d9534f;
+    --red-dim:#5a2a28;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% -10%, #2c2f34 0%, transparent 55%),
+      radial-gradient(ellipse at 100% 110%, #1c2622 0%, transparent 50%),
+      var(--panel-dark);
+    font-family:'Inter',sans-serif;
+    color:var(--bone);
+    padding:48px 24px 80px;
+    perspective:1800px;
+  }
+
+  .rig{max-width:980px;margin:0 auto;}
+
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:1px solid #34373c;
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  .brand-eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:800;
+    font-size:28px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .status{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--bone-dim);
+    letter-spacing:.08em;
+  }
+  .status-lamp-row{display:flex;align-items:center;gap:8px;}
+  .lamp{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--red);
+    box-shadow:0 0 6px var(--red);
+    transition:background .3s, box-shadow .3s;
+  }
+  .lamp.live{background:var(--teal);box-shadow:0 0 8px var(--teal);}
+
+  .who{color:var(--bone);}
+  .who span{color:var(--amber);}
+
+  /* ---------- shared animated button ---------- */
+  .kbtn{
+    position:relative;
+    overflow:hidden;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.08em;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    padding:12px 22px;
+    transform:translateZ(0);
+    transition:transform .12s ease, box-shadow .18s ease, filter .15s ease;
+  }
+  .kbtn::before{
+    content:"";
+    position:absolute;
+    top:0;left:-60%;
+    width:40%;height:100%;
+    background:linear-gradient(120deg, transparent, rgba(255,255,255,.35), transparent);
+    transform:skewX(-20deg);
+    transition:left .5s ease;
+  }
+  .kbtn:hover::before{left:130%;}
+  .kbtn:hover{transform:translateY(-2px);}
+  .kbtn:active{transform:translateY(1px) scale(.97);}
+  .ripple{
+    position:absolute;
+    border-radius:50%;
+    background:rgba(255,255,255,.55);
+    transform:scale(0);
+    animation:ripple-anim .55s ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes ripple-anim{
+    to{transform:scale(2.6);opacity:0;}
+  }
+
+  .btn-enter{
+    background:linear-gradient(180deg,#ffa25e,var(--amber));
+    color:#241304;
+    box-shadow:0 6px 14px -6px rgba(255,138,61,.55);
+  }
+  .btn-enter:hover{filter:brightness(1.08);box-shadow:0 10px 20px -8px rgba(255,138,61,.7);}
+
+  .btn-ghost{
+    background:transparent;
+    color:var(--bone-dim);
+    border:1px solid #3a3d42;
+  }
+  .btn-ghost:hover{color:var(--bone);border-color:var(--amber);}
+
+  .btn-teal{
+    background:linear-gradient(180deg,#6fe4d9,var(--teal));
+    color:#0d2a27;
+    box-shadow:0 6px 14px -6px rgba(79,209,197,.5);
+  }
+  .btn-teal:hover{filter:brightness(1.08);}
+
+  /* ---------- auth scene ---------- */
+  .scene{transform-style:preserve-3d;}
+  .scene.hidden{display:none;}
+
+  .auth-wrap{
+    display:flex;
+    justify-content:center;
+    padding:20px 0 10px;
+  }
+  .auth-card{
+    width:100%;
+    max-width:380px;
+    background:linear-gradient(180deg,var(--panel-raised),var(--panel));
+    border:1px solid #34373c;
+    border-radius:12px;
+    padding:26px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.05) inset,
+      0 30px 60px -25px rgba(0,0,0,.7);
+    transform-origin:center;
+  }
+  .auth-card.flip-out{animation:flip-out .38s cubic-bezier(.4,0,.2,1) forwards;}
+  .auth-card.flip-in{animation:flip-in .42s cubic-bezier(.2,.9,.3,1.15) both;}
+  @keyframes flip-out{
+    to{transform:rotateY(90deg);opacity:0;}
+  }
+  @keyframes flip-in{
+    from{transform:rotateY(-90deg);opacity:0;}
+    to{transform:rotateY(0deg);opacity:1;}
+  }
+
+  .tab-row{
+    display:flex;
+    background:var(--groove);
+    border-radius:8px;
+    padding:4px;
+    margin-bottom:18px;
+  }
+  .tab-btn{
+    flex:1;
+    padding:9px 0;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    background:transparent;
+    color:var(--bone-dim);
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    transition:background .2s, color .2s;
+  }
+  .tab-btn.active{
+    background:linear-gradient(180deg,#ffa25e,var(--amber));
+    color:#241304;
+  }
+
+  .console-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.18em;
+    color:var(--bone-dim);
+    text-transform:uppercase;
+    margin-bottom:12px;
+  }
+  .field{
+    width:100%;
+    background:var(--groove);
+    border:1px solid #3a3d42;
+    border-radius:6px;
+    padding:12px 12px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    color:var(--bone);
+    outline:none;
+    margin-bottom:10px;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .field::placeholder{color:#5b5e63;}
+  .field:focus{
+    border-color:var(--amber);
+    box-shadow:0 0 0 3px rgba(255,138,61,.15);
+  }
+  .auth-submit{width:100%;margin-top:4px;}
+  .hint{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:#5b5e63;
+    margin-top:12px;
+    min-height:14px;
+  }
+  .hint.err{color:var(--red);}
+  .hint.ok{color:var(--teal);}
+
+  /* ---------- app scene ---------- */
+  .app-fade{animation:app-fade-in .45s ease both;}
+  @keyframes app-fade-in{
+    from{opacity:0;transform:translateY(8px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+
+  .console{
+    background:linear-gradient(180deg,var(--panel-raised),var(--panel));
+    border:1px solid #34373c;
+    border-radius:10px;
+    padding:20px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.04) inset,
+      0 20px 40px -20px rgba(0,0,0,.6);
+    margin-bottom:36px;
+  }
+  .console-row{
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:10px;
+    align-items:start;
+  }
+  .console-row .field{margin-bottom:0;}
+
+  .board-label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:14px;
+  }
+  .board-label .console-label{margin-bottom:0;}
+  .count{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--teal);
+  }
+
+  .pegboard{
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(255,255,255,.025) 28px),
+      repeating-linear-gradient(90deg, transparent, transparent 27px, rgba(255,255,255,.025) 28px),
+      var(--panel);
+    border:1px solid #34373c;
+    border-radius:10px;
+    padding:28px;
+    min-height:180px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:22px;
+    transform-style:preserve-3d;
+  }
+
+  .empty-note{
+    grid-column:1/-1;
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:#5b5e63;
+    letter-spacing:.08em;
+    padding:36px 0;
+  }
+
+  .card{
+    position:relative;
+    background:var(--card);
+    color:var(--ink);
+    border-radius:5px;
+    padding:18px 16px 16px;
+    transform-style:preserve-3d;
+    box-shadow:
+      0 2px 0 var(--card-edge),
+      0 18px 30px -14px rgba(0,0,0,.65);
+    transition:transform .15s ease-out, box-shadow .15s ease-out;
+    animation:pin-in .38s cubic-bezier(.2,.9,.3,1.2) backwards;
+  }
+  @keyframes pin-in{
+    from{transform:rotateX(-70deg) translateY(-10px);opacity:0;}
+    to{transform:rotateX(0) translateY(0);opacity:1;}
+  }
+  .card.removing{animation:punch-out .28s ease-in forwards;}
+  @keyframes punch-out{
+    to{transform:translateZ(-40px) rotateZ(8deg) scale(.7);opacity:0;}
+  }
+  .rivet{
+    position:absolute;
+    top:-7px;left:50%;
+    transform:translateX(-50%);
+    width:14px;height:14px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #6b6f75, #2c2e31 70%);
+    box-shadow:0 3px 5px rgba(0,0,0,.5);
+  }
+  .card-id{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.1em;
+    color:#8a7f66;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .card-name{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:16px;
+    line-height:1.35;
+    word-break:break-word;
+    margin-bottom:16px;
+    min-height:22px;
+  }
+  .card-footer{display:flex;justify-content:flex-end;}
+  .punch-btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.06em;
+    color:#8a3230;
+    background:#e8ded0;
+    border:1px solid #c9bda5;
+    border-radius:20px;
+    padding:6px 12px;
+    cursor:pointer;
+    transition:background .15s, color .15s, transform .12s;
+  }
+  .punch-btn:hover{background:var(--red);color:#fff;border-color:var(--red);}
+  .punch-btn:active{transform:scale(.94);}
+
+  footer{
+    margin-top:28px;
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:#4a4d52;
+    letter-spacing:.08em;
+  }
+</style>
+</head>
+<body>
+  <div class="rig">
+    <header>
+      <div>
+        <div class="brand-eyebrow">In-memory manifest</div>
+        <h1>Task Control</h1>
+      </div>
+      <div class="status">
+        <div class="status-lamp-row"><span class="lamp" id="lamp"></span><span id="statusText">connecting…</span></div>
+        <div class="who" id="whoRow" style="display:none;">signed in: <span id="whoName"></span></div>
+        <button class="kbtn btn-ghost" id="logoutBtn" style="display:none;padding:8px 14px;" onclick="logout()">Log out</button>
+        <button class="kbtn btn-ghost" id="deleteAcctBtn" style="display:none;padding:8px 14px;color:var(--red);" onclick="deleteAccount()">Delete account</button>
+      </div>
+    </header>
+
+    <!-- AUTH SCENE -->
+    <div id="authScreen" class="scene">
+      <div class="auth-wrap">
+        <div class="auth-card" id="authCard">
+          <div class="tab-row">
+            <button class="tab-btn active" id="tabLogin" onclick="setAuthMode('login')">Log In</button>
+            <button class="tab-btn" id="tabRegister" onclick="setAuthMode('register')">Register</button>
+          </div>
+          <div class="console-label" id="authHeading">Enter credentials</div>
+          <input class="field" id="authUser" type="email" placeholder="email" autocomplete="username">
+          <input class="field" id="authPass" type="password" placeholder="password" autocomplete="current-password">
+          <div class="hint" id="pwHint">Register needs 8+ chars, a letter, a number, and a special character (e.g. ! @ # $).</div>
+          <button class="kbtn btn-enter auth-submit" id="authSubmitBtn" onclick="submitAuth()">
+            <span id="authSubmitLabel">Log In</span>
+          </button>
+          <div class="hint" id="authFeedback">Tasks are stored per account.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APP SCENE -->
+    <div id="appScreen" class="scene hidden">
+      <div class="console app-fade">
+        <div class="console-label">Log a new task</div>
+        <div class="console-row">
+          <input class="field" id="taskName" type="text" placeholder="Task name">
+          <button class="kbtn btn-enter" onclick="addTask()">ENTER ↵</button>
+        </div>
+        <div class="hint" id="feedback">Awaiting input.</div>
+      </div>
+
+      <div class="board-label app-fade" style="animation-delay:.05s;">
+        <div class="console-label">Board</div>
+        <div class="count" id="count">0 pinned</div>
+      </div>
+
+      <div class="pegboard app-fade" id="pegboard" style="animation-delay:.08s;">
+        <div class="empty-note">board clear — pin a task above to begin</div>
+      </div>
+    </div>
+
+    <footer>API · 127.0.0.1:8000</footer>
+  </div>
+
+<script>
+// Point this at your deployed backend (e.g. Render) once it's live.
+// Leave the localhost value only while testing on your own machine.
+const API_URL = "http://127.0.0.1:8000";
+
+const PASSWORD_RULE = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()\-_=+\[\]{};:'",.<>/?~`|\\]).{8,}$/;
+
+const lamp = document.getElementById("lamp");
+const statusText = document.getElementById("statusText");
+const whoRow = document.getElementById("whoRow");
+const whoName = document.getElementById("whoName");
+const logoutBtn = document.getElementById("logoutBtn");
+const deleteAcctBtn = document.getElementById("deleteAcctBtn");
+
+const authScreen = document.getElementById("authScreen");
+const authCard = document.getElementById("authCard");
+const appScreen = document.getElementById("appScreen");
+const authUser = document.getElementById("authUser");
+const authPass = document.getElementById("authPass");
+const authFeedback = document.getElementById("authFeedback");
+const authSubmitLabel = document.getElementById("authSubmitLabel");
+const tabLogin = document.getElementById("tabLogin");
+const tabRegister = document.getElementById("tabRegister");
+const authHeading = document.getElementById("authHeading");
+
+const board = document.getElementById("pegboard");
+const feedback = document.getElementById("feedback");
+const countEl = document.getElementById("count");
+
+let authMode = "login";
+let authToken = localStorage.getItem("authToken") || null;
+let currentUser = localStorage.getItem("taskUser") || null;
+let lastSnapshot = null;
+let pollHandle = null;
+
+/* ---------- ripple on every .kbtn ---------- */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".kbtn");
+  if(!btn) return;
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const ripple = document.createElement("span");
+  ripple.className = "ripple";
+  ripple.style.width = ripple.style.height = size + "px";
+  ripple.style.left = (e.clientX - rect.left - size/2) + "px";
+  ripple.style.top = (e.clientY - rect.top - size/2) + "px";
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 550);
+});
+
+/* ---------- auth mode tabs ---------- */
+function setAuthMode(mode){
+  authMode = mode;
+  tabLogin.classList.toggle("active", mode === "login");
+  tabRegister.classList.toggle("active", mode === "register");
+  authHeading.textContent = mode === "login" ? "Enter credentials" : "Choose your credentials";
+  authSubmitLabel.textContent = mode === "login" ? "Log In" : "Create account";
+  authPass.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+  authFeedback.textContent = mode === "login" ? "Tasks are stored per account." : "Passwords are hashed server-side.";
+  authFeedback.className = "hint";
+  document.getElementById("pwHint").style.display = mode === "register" ? "block" : "none";
+}
+
+function extractErrorMessage(data, fallback){
+  // FastAPI validation errors come back as detail: [{msg: ...}, ...]
+  if(Array.isArray(data?.detail)) return data.detail.map(d => d.msg).join(" ");
+  return data?.detail || fallback;
+}
+
+async function submitAuth(){
+  const email = authUser.value.trim();
+  const password = authPass.value;
+  if(!email || !password){
+    authFeedback.textContent = "Enter both an email and password.";
+    authFeedback.className = "hint err";
+    return;
+  }
+  if(authMode === "register" && !PASSWORD_RULE.test(password)){
+    authFeedback.textContent = "Password needs 8+ chars, a letter, a number, and a special character.";
+    authFeedback.className = "hint err";
+    return;
+  }
+
+  const endpoint = authMode === "login" ? "/login" : "/register";
+  const body = JSON.stringify({ email, password });
+  try{
+    const res = await fetch(`${API_URL}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(extractErrorMessage(data, "request failed"));
+
+    if(authMode === "register"){
+      authFeedback.textContent = "Account created — logging you in…";
+      authFeedback.className = "hint ok";
+      const loginRes = await fetch(`${API_URL}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body
+      });
+      const loginData = await loginRes.json();
+      if(!loginRes.ok) throw new Error(extractErrorMessage(loginData, "login failed"));
+      enterApp(loginData.token, loginData.user);
+    } else {
+      enterApp(data.token, data.user);
+    }
+  }catch(err){
+    authFeedback.textContent = err.message;
+    authFeedback.className = "hint err";
+  }
+}
+
+/* ---------- scene transition ---------- */
+function enterApp(token, user){
+  authToken = token;
+  currentUser = user;
+  localStorage.setItem("authToken", token);
+  localStorage.setItem("taskUser", user);
+
+  authCard.classList.add("flip-out");
+  setTimeout(() => {
+    authScreen.classList.add("hidden");
+    authCard.classList.remove("flip-out");
+    appScreen.classList.remove("hidden");
+    whoName.textContent = user;
+    whoRow.style.display = "flex";
+    logoutBtn.style.display = "inline-block";
+    deleteAcctBtn.style.display = "inline-block";
+    authUser.value = "";
+    authPass.value = "";
+    lastSnapshot = null;
+    loadTasks();
+    startPolling();
+  }, 380);
+}
+
+function showAuthScreen(){
+  stopPolling();
+  appScreen.classList.add("hidden");
+  whoRow.style.display = "none";
+  logoutBtn.style.display = "none";
+  deleteAcctBtn.style.display = "none";
+  authScreen.classList.remove("hidden");
+  authCard.classList.add("flip-in");
+  setTimeout(() => authCard.classList.remove("flip-in"), 450);
+  setAuthMode("login");
+}
+
+async function logout(){
+  try{
+    await fetch(`${API_URL}/logout`, { method: "POST", headers: authHeaders() });
+  }catch(err){ /* best-effort */ }
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("taskUser");
+  showAuthScreen();
+}
+
+async function deleteAccount(){
+  if(!confirm("Delete your account? This removes your login and all your tasks — this can't be undone.")) return;
+  try{
+    const res = await fetch(`${API_URL}/account`, { method: "DELETE", headers: authHeaders() });
+    if(res.status !== 401 && !res.ok) throw new Error("request failed");
+  }catch(err){ /* fall through to logout view regardless */ }
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("taskUser");
+  showAuthScreen();
+}
+
+function authHeaders(){
+  return { "Authorization": `Bearer ${authToken}` };
+}
+
+function setLive(isLive){
+  lamp.classList.toggle("live", isLive);
+  statusText.textContent = isLive ? "live" : "offline";
+}
+
+/* ---------- board rendering ---------- */
+function renderCards(tasks){
+  const entries = Object.entries(tasks);
+  countEl.textContent = `${entries.length} pinned`;
+  board.innerHTML = "";
+  if(entries.length === 0){
+    board.innerHTML = '<div class="empty-note">board clear — pin a task above to begin</div>';
+    return;
+  }
+  entries.forEach(([id, data], i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.animationDelay = (i * 0.04) + "s";
+    card.dataset.id = id;
+    card.innerHTML = `
+      <div class="rivet"></div>
+      <div class="card-id">#${String(id).padStart(4,'0')}</div>
+      <div class="card-name">${escapeHtml(data.name)}</div>
+      <div class="card-footer"><button class="kbtn punch-btn" onclick="deleteTask('${id}')">Punch out</button></div>
+    `;
+    addTilt(card);
+    board.appendChild(card);
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function addTilt(card){
+  card.addEventListener("mousemove", (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `rotateX(${(-y*14).toFixed(2)}deg) rotateY(${(x*14).toFixed(2)}deg) translateZ(10px)`;
+    card.style.boxShadow = `${(-x*18).toFixed(0)}px ${(18-y*10).toFixed(0)}px 30px -14px rgba(0,0,0,.65), 0 2px 0 var(--card-edge)`;
+  });
+  card.addEventListener("mouseleave", () => {
+    card.style.transform = "";
+    card.style.boxShadow = "";
+  });
+}
+
+/* ---------- API calls ---------- */
+async function loadTasks(){
+  if(!authToken) return;
+  try{
+    const res = await fetch(`${API_URL}/tasklist`, { headers: authHeaders() });
+    if(res.status === 401){ handleAuthExpired(); return; }
+    if(!res.ok) throw new Error("bad response");
+    const data = await res.json();
+    setLive(true);
+    const snapshot = JSON.stringify(data);
+    if(snapshot !== lastSnapshot){
+      lastSnapshot = snapshot;
+      renderCards(data);
+    }
+  }catch(err){
+    setLive(false);
+    lastSnapshot = null;
+    board.innerHTML = '<div class="empty-note">can\'t reach the API — is uvicorn running on :8000?</div>';
+  }
+}
+
+async function addTask(){
+  const nameField = document.getElementById("taskName");
+  const name = nameField.value.trim();
+  if(!name){
+    feedback.textContent = "Enter a task name.";
+    feedback.className = "hint err";
+    return;
+  }
+  try{
+    const res = await fetch(`${API_URL}/task`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ name })
+    });
+    if(res.status === 401){ handleAuthExpired(); return; }
+    const data = await res.json();
+    if(!res.ok) throw new Error(extractErrorMessage(data, "request failed"));
+    feedback.textContent = `Task #${data.task_id} pinned.`;
+    feedback.className = "hint ok";
+    nameField.value = "";
+    nameField.focus();
+    lastSnapshot = null;
+    loadTasks();
+  }catch(err){
+    feedback.textContent = err.message || "Couldn't add task.";
+    feedback.className = "hint err";
+  }
+}
+
+async function deleteTask(id){
+  const card = document.querySelector(`.card[data-id="${id}"]`);
+  if(card) card.classList.add("removing");
+  try{
+    const res = await fetch(`${API_URL}/task/${id}`, { method: "DELETE", headers: authHeaders() });
+    if(res.status === 401){ handleAuthExpired(); return; }
+    if(!res.ok) throw new Error("request failed");
+    lastSnapshot = null;
+    setTimeout(loadTasks, 220);
+  }catch(err){
+    feedback.textContent = "Couldn't delete task.";
+    feedback.className = "hint err";
+    if(card) card.classList.remove("removing");
+  }
+}
+
+function handleAuthExpired(){
+  feedback.textContent = "Session expired — please log in again.";
+  feedback.className = "hint err";
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("taskUser");
+  showAuthScreen();
+}
+
+function startPolling(){
+  stopPolling();
+  pollHandle = setInterval(loadTasks, 5000);
+}
+function stopPolling(){
+  if(pollHandle) clearInterval(pollHandle);
+  pollHandle = null;
+}
+
+document.getElementById("taskName")?.addEventListener("keydown", (e) => {
+  if(e.key === "Enter") addTask();
+});
+authPass.addEventListener("keydown", (e) => {
+  if(e.key === "Enter") submitAuth();
+});
+
+/* ---------- boot ---------- */
+if(authToken && currentUser){
+  authScreen.classList.add("hidden");
+  appScreen.classList.remove("hidden");
+  whoName.textContent = currentUser;
+  whoRow.style.display = "flex";
+  logoutBtn.style.display = "inline-block";
+  deleteAcctBtn.style.display = "inline-block";
+  loadTasks();
+  startPolling();
+} else {
+  setAuthMode("login");
+}
+</script>
+</body>
+</html>
